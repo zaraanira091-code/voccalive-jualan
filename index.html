@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Live VOCCA Official</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--red:#ff2d46;--red-d:#d4122b;--ink:#1c1c24;--mute:#7a7a86;--line:#f0e3e5;--bg:#fff5f6}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#fff;color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+input,select{font:inherit;color:var(--ink)}
+/* switch */
+.switch{flex:none;display:flex;justify-content:center;gap:6px;padding:8px;padding-top:max(8px,env(safe-area-inset-top));background:#fff;box-shadow:0 2px 10px rgba(255,45,70,.08);z-index:50}
+.switch button{padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;background:var(--bg);color:var(--red-d)}
+.switch button.on{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(255,45,70,.35)}
+main{flex:1;min-height:0;position:relative}
+.view{display:none;height:100%}.view.on{display:block}
+/* ===== PENONTON ===== */
+#vView{background:#f3e9ea}
+.stage{position:relative;height:100%;width:100%;max-width:460px;margin:0 auto;overflow:hidden;background:linear-gradient(160deg,#ff5b6e 0%,#d4122b 55%,#7d0a1c 100%);color:#fff}
+@media(min-width:600px){.stage{border-radius:22px;height:calc(100% - 16px);margin-top:8px;box-shadow:0 10px 40px rgba(180,20,40,.25)}}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding-bottom:160px}
+.ph .av{width:110px;height:110px;border-radius:50%;background:#fff;color:var(--red);font-size:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.ph .lv{font-weight:800;letter-spacing:4px;font-size:22px;opacity:.95}
+.scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35),transparent 22%,transparent 45%,rgba(0,0,0,.6));pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start}
+.hostbar{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:5px 5px 5px 5px;border-radius:99px}
+.hostbar .pf{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--red);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.hostbar b{display:block;font-size:13px;line-height:1.2}.hostbar small{font-size:11px;opacity:.9}
+.follow{background:var(--red);color:#fff;font-weight:700;font-size:12px;padding:9px 14px;border-radius:99px}
+.follow.on{background:#fff;color:var(--red)}
+.badge{background:var(--red);padding:7px 12px;border-radius:8px;font-weight:800;font-size:12px;letter-spacing:1px;animation:blink 1.2s infinite}
+.badge.off{background:#555;animation:none}
+@keyframes blink{50%{opacity:.45}}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.chat{height:200px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;width:78%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 35%);mask-image:linear-gradient(to bottom,transparent,#000 35%)}
+.msg{background:rgba(0,0,0,.42);padding:6px 11px;border-radius:14px;font-size:14px;align-self:flex-start;max-width:100%;word-break:break-word}
+.msg b{color:#ffd3d8;margin-right:6px}.msg.host b{color:#ff4d5e;background:#fff;padding:1px 6px;border-radius:6px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0;border:0;border-radius:99px;padding:13px 16px;font-size:16px;background:rgba(255,255,255,.95)}
+.heart{width:48px;height:48px;border-radius:50%;background:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
+.heart:active{transform:scale(.88)}
+.send{background:var(--red);color:#fff;font-size:20px;box-shadow:0 4px 14px rgba(255,45,70,.4)}
+.fly{position:absolute;bottom:130px;right:24px;font-size:26px;pointer-events:none;animation:fly 2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),-340px) scale(1.4);opacity:0}}
+.card{background:#fff;color:var(--ink);border-radius:20px;padding:12px;display:flex;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);align-items:center}
+.card .im{width:74px;height:74px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:40px;flex:none;position:relative}
+.card .in{flex:1;min-width:0}
+.card .nm{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .pr{display:flex;align-items:baseline;gap:7px;margin-top:3px}
+.card .pr b{color:var(--red);font-size:19px}.card .pr s{color:var(--mute);font-size:12px}
+.card .mt{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--mute);margin-top:2px}
+.flash{background:var(--red);color:#fff;font-weight:700;padding:2px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.buy{background:linear-gradient(135deg,#ff4d5e,var(--red-d));color:#fff;font-weight:800;font-size:14px;padding:16px 14px;border-radius:16px;box-shadow:0 6px 16px rgba(255,45,70,.4);flex:none}
+.buy:disabled{background:#ccc;box-shadow:none}
+.buy:active{transform:scale(.96)}
+.empty{width:100%;text-align:center;color:var(--mute);font-size:13px;padding:10px}
+.toast{position:absolute;top:70px;left:12px;background:#fff;color:var(--ink);padding:9px 14px;border-radius:99px;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateX(-130%);transition:transform .4s}
+.toast.show{transform:none}
+.overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px;background:rgba(40,0,8,.78);backdrop-filter:blur(6px)}
+.overlay h2{font-size:22px}.overlay p{font-size:14px;opacity:.9;max-width:300px}
+.big{background:var(--red);color:#fff;font-weight:800;padding:15px 28px;border-radius:99px;font-size:16px;width:100%;max-width:280px;box-shadow:0 6px 18px rgba(255,45,70,.5)}
+.big.ghost{background:#fff;color:var(--ink);box-shadow:none}
+.gate{position:fixed;inset:0;z-index:200;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+.gate.on{display:flex}
+.gate .ic{width:90px;height:90px;border-radius:50%;background:var(--bg);color:var(--red);font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gate p{color:var(--mute);max-width:300px;font-size:14px}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.panel{background:#fff;width:100%;max-width:460px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.panel h3{font-size:18px;margin-bottom:4px}
+.panel label{display:block;font-size:12.5px;font-weight:700;margin:12px 0 5px}
+.panel input,.panel select{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:15px;background:#fff}
+.panel input:focus,.panel select:focus{outline:0;border-color:var(--red)}
+.qty{display:flex;align-items:center;gap:14px}
+.qty button{width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--red);font-size:22px;font-weight:800}
+.qty b{min-width:30px;text-align:center;font-size:18px}
+.sum{display:flex;justify-content:space-between;margin:16px 0 12px;font-weight:700}.sum span:last-child{color:var(--red);font-size:18px}
+.wa{background:#1fb855}.err{color:var(--red-d);font-size:12.5px;margin-top:8px;min-height:16px}
+/* ===== HOST ===== */
+#hView{overflow:auto;background:var(--bg)}
+.hgrid{display:grid;gap:14px;padding:14px;max-width:1100px;margin:0 auto}
+@media(min-width:900px){.hgrid{grid-template-columns:1fr 1fr}}
+.box{background:#fff;border-radius:20px;padding:14px;box-shadow:0 4px 18px rgba(255,45,70,.08)}
+.box h3{font-size:15px;margin-bottom:10px}
+.prev{position:relative;aspect-ratio:16/10;max-height:300px;width:100%;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#ff5b6e,#7d0a1c);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.prev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--red);font-variant-numeric:tabular-nums}.stat small{color:var(--mute);font-size:11.5px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1;min-width:130px;padding:14px;border-radius:14px;font-weight:700;font-size:14px;background:var(--bg);color:var(--red-d)}
+.btns .go{background:var(--red);color:#fff}.btns .stop{background:var(--ink);color:#fff}
+.btns button:disabled{opacity:.4}
+.prod{display:flex;gap:10px;align-items:center;padding:10px;border:1.5px solid var(--line);border-radius:16px;margin-bottom:8px}
+.prod.pinned{border-color:var(--red);background:var(--bg)}
+.prod .e{font-size:30px;width:48px;height:48px;background:var(--bg);border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.prod .i{flex:1;min-width:0;font-size:12.5px;color:var(--mute)}
+.prod .i b{display:block;color:var(--ink);font-size:14px}
+.pin{background:var(--red);color:#fff;font-weight:700;padding:11px 13px;border-radius:12px;font-size:13px;flex:none}
+.prod.pinned .pin{background:var(--ink)}
+.hchat{height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.hchat .msg{background:var(--bg);color:var(--ink)}.hchat .msg b{color:var(--ink)}.hchat .msg.host b{color:#fff;background:var(--red)}
+.hchat .msg.host b{color:#fff}
+.hrow{display:flex;gap:8px}.hrow input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.hrow button{background:var(--red);color:#fff;font-weight:700;padding:0 18px;border-radius:14px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form input{border:1.5px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0}
+.form .full{grid-column:1/-1}
+.hname{color:var(--red);font-weight:800}
+.prev video.back{transform:none}
+.prev .fly{bottom:14px;right:18px}
+.overlay input{width:100%;max-width:280px;border:0;border-radius:99px;padding:14px 18px;font-size:16px;text-align:center;margin:4px 0 8px}
+.snd{position:absolute;top:118px;left:50%;transform:translateX(-50%);display:none;z-index:15;background:#fff;color:var(--red-d);font-weight:800;font-size:16px;padding:15px 24px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap}
+.net{display:none;position:absolute;top:64px;left:0;right:0;background:var(--red-d);color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px;z-index:16}
+.top{top:max(12px,env(safe-area-inset-top))}
+.toast{top:calc(58px + env(safe-area-inset-top))}
+.net{top:calc(52px + env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<main>
+<section class="view on" id="vView">
+  <div class="stage" id="stage">
+    <video id="vVid" autoplay muted playsinline style="display:none"></video>
+    <div class="ph" id="vPh"><div class="av">🛍️</div><div class="lv">● LIVE</div></div>
+    <div class="scrim"></div>
+    <div class="top">
+      <div class="hostbar">
+        <div class="pf">V</div>
+        <div><b>VOCCA Official</b><small>👁 <span id="vCount">0</span> penonton</small></div>
+        <button class="follow" id="follow">Follow</button>
+      </div>
+      <div class="badge" id="badge">LIVE</div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="net" id="net">Koneksi terputus, menyambung ulang…</div>
+    <button class="snd" id="snd">🔊 Nyalakan Suara</button>
+    <div class="bottom">
+      <div class="chat" id="chatV"></div>
+      <div class="row">
+        <input id="vIn" placeholder="Ketik komentar…" maxlength="120" autocomplete="off" enterkeyhint="send">
+        <button class="heart send" id="vSend" aria-label="Kirim komentar">➤</button>
+        <button class="heart" id="like" aria-label="Suka">❤️</button>
+      </div>
+      <div class="card" id="card"></div>
+    </div>
+    <div class="overlay" id="offline">
+      <div style="font-size:46px">📺</div>
+      <div id="joinBox"><h2>Masuk ke live</h2><p style="margin:6px auto 10px">Isi nama panggilan kamu untuk ikut chat.</p>
+        <input id="vName" placeholder="Nama panggilan" maxlength="20" autocomplete="nickname">
+        <button class="big" id="vJoin">Masuk Live</button><div class="err" id="vErr" style="color:#ffd3d8"></div></div>
+      <div id="offMsg" style="display:none"><h2>Host belum mulai, tunggu sebentar ya</h2></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- AGE GATE -->
+<div class="gate" id="gate">
+  <div class="ic">21+</div>
+  <h2>Live ini khusus usia 21 tahun ke atas</h2>
+  <p>Konfirmasi usia kamu untuk masuk ke live VOCCA Official.</p>
+  <button class="big" id="ageYes">Saya 21+</button>
+  <button class="big ghost" id="ageNo">Keluar</button>
+</div>
+
+<!-- CHECKOUT -->
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h3 id="coName">Checkout</h3>
+    <div id="coPrice" style="color:var(--red);font-weight:800"></div>
+    <label>Varian</label><select id="coVar"></select>
+    <label>Jumlah</label>
+    <div class="qty"><button id="qm">−</button><b id="qn">1</b><button id="qp">+</button></div>
+    <label>Nama</label><input id="coNama" placeholder="Nama lengkap" autocomplete="name">
+    <label>Nomor WhatsApp</label><input id="coWa" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel">
+    <div class="sum"><span>Total</span><span id="coTotal"></span></div>
+    <button class="big wa" id="coGo" style="max-width:none">Checkout via WhatsApp</button>
+    <button class="big ghost" id="coX" style="max-width:none;margin-top:8px;box-shadow:none;background:var(--bg);color:var(--red-d)">Batal</button>
+    <div class="err" id="coErr"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script>
+// ===== KONFIGURASI (sama di index.html dan host.html) =====
+const LIVEKIT_URL = "wss://vocca-k1glptsm.livekit.cloud";
+const TOKEN_SERVER_URL = "/api/token";
+const DEFAULT_ROOM = "vocca-malam-ini";
+// API Secret LiveKit TIDAK ditaruh di sini. Hanya ada di server token (Vercel).
+const SELLER_WA = '6281234567890'; // GANTI dengan nomor WhatsApp toko (format 62…)
+const KEY = 'lj_state_v1';
+const $ = s => document.querySelector(s);
+const fmt = n => 'Rp' + Number(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ageOk = false; try { ageOk = sessionStorage.getItem('age21') === '1'; } catch(e) {}
+let viewers = 0, chat = [], following = false;
+const enc = new TextEncoder(), dec = new TextDecoder();
+let vRoom = null, viewPin = null, hostVideo = false, sndNeeded = false, net = false, retrying = false, viewerName = 'Penonton';
+const urlRoom = new URLSearchParams(location.search).get('room') || DEFAULT_ROOM;
+const isHost = p => !!p && String(p.identity).indexOf('host-') === 0;
+const cardProd = () => viewPin;
+async function getToken(room, name) {
+  const u = TOKEN_SERVER_URL + '?room=' + encodeURIComponent(room) + '&name=' + encodeURIComponent(name) + '&role=viewer';
+  const r = await fetch(u);
+  if (!r.ok) throw new Error('Server token error ' + r.status);
+  const j = await r.json(); if (!j.token) throw new Error('Token kosong'); return j.token;
+}
+async function connectLiveKit(roomName, token, setup) {
+  const LK = window.LivekitClient; if (!LK) throw new Error('Library LiveKit gagal dimuat, cek internet');
+  const room = new LK.Room({adaptiveStream: true, dynacast: true});
+  if (setup) setup(room);
+  await room.connect(LIVEKIT_URL, token);
+  room.__ok = true;
+  return room;
+}
+function sendData(room, topic, obj, to) {
+  if (!room || room.state !== 'connected') return;
+  const o = {reliable: topic !== 'like', topic};
+  if (to) o.destinationIdentities = to;
+  room.localParticipant.publishData(enc.encode(JSON.stringify(obj)), o).catch(() => {});
+}
+function updateCount(room) {
+  let n = 1; room.remoteParticipants.forEach(p => { if (!isHost(p)) n++; });
+  viewers = n; $('#vCount').textContent = n.toLocaleString('id-ID');
+}
+function flyHeart(box) {
+  if (!box) return;
+  const s = document.createElement('span'); s.className = 'fly';
+  s.textContent = ['❤️','💖','🩷','💗'][Math.floor(Math.random()*4)];
+  s.style.setProperty('--dx', (Math.random()*90-45) + 'px');
+  box.appendChild(s); setTimeout(() => s.remove(), 2000);
+}
+function onData(payload, p, topic) {
+  let d; try { d = JSON.parse(dec.decode(payload)); } catch(e) { return; }
+  if (topic === 'chat') addChat((p && (p.name || p.identity)) || '?', String(d.t || '').slice(0, 120), isHost(p));
+  else if (topic === 'like') flyHeart($('#stage'));
+  else if (topic === 'pin-product' && isHost(p)) { viewPin = d; renderCard(); }
+}
+function bindViewer(room) {
+  const E = window.LivekitClient.RoomEvent, upd = () => updateCount(room);
+  room.on(E.DataReceived, (a, p, k, t) => onData(a, p, t));
+  room.on(E.ParticipantConnected, upd);
+  room.on(E.ParticipantDisconnected, p => { upd(); if (isHost(p)) { hostVideo = false; setOverlay(); } });
+  room.on(E.TrackSubscribed, tr => {
+    if (tr.kind === 'video') { tr.attach($('#vVid')); $('#vVid').style.display = 'block'; $('#vPh').style.display = 'none'; hostVideo = true; }
+    else if (tr.kind === 'audio') { const a = tr.attach(); a.style.display = 'none'; document.body.appendChild(a); sndNeeded = true; }
+    setOverlay();
+  });
+  room.on(E.TrackUnsubscribed, tr => {
+    tr.detach().forEach(e => { if (e.tagName === 'AUDIO') e.remove(); });
+    if (tr.kind === 'video') { hostVideo = false; $('#vVid').style.display = 'none'; $('#vPh').style.display = 'flex'; }
+    setOverlay();
+  });
+  // host matikan/nyalakan kamera: tampilkan placeholder saat video mati
+  room.on(E.TrackMuted, (pub, p) => { if (pub.kind === 'video' && isHost(p)) { $('#vVid').style.display = 'none'; $('#vPh').style.display = 'flex'; } });
+  room.on(E.TrackUnmuted, (pub, p) => { if (pub.kind === 'video' && isHost(p)) { $('#vVid').style.display = 'block'; $('#vPh').style.display = 'none'; } });
+  room.on(E.Reconnecting, () => { net = true; setOverlay(); });
+  room.on(E.Reconnected, () => { net = false; setOverlay(); });
+  room.on(E.Disconnected, () => {
+    if (!room.__ok || vRoom !== room) return;
+    vRoom = null; hostVideo = false; net = true;
+    $('#vVid').style.display = 'none'; $('#vPh').style.display = 'flex'; setOverlay(); retryViewer();
+  });
+}
+async function joinViewer() {
+  const token = await getToken(urlRoom, viewerName);
+  try { await connectLiveKit(urlRoom, token, r => { vRoom = r; bindViewer(r); }); }
+  catch (e) { vRoom = null; throw e; }
+  net = false; updateCount(vRoom); setOverlay();
+}
+async function retryViewer() {
+  if (retrying) return; retrying = true;
+  while (!vRoom) { await new Promise(r => setTimeout(r, 3000)); try { await joinViewer(); } catch (e) {} }
+  retrying = false;
+}
+function setOverlay() {
+  const live = !!(vRoom && hostVideo);
+  $('#badge').textContent = live ? 'LIVE' : 'OFFLINE'; $('#badge').classList.toggle('off', !live);
+  $('#net').style.display = net ? 'block' : 'none';
+  $('#offline').style.display = (!net && !live) ? 'flex' : 'none';
+  $('#joinBox').style.display = (vRoom || net) ? 'none' : 'block';
+  $('#offMsg').style.display = vRoom ? 'block' : 'none';
+  $('#snd').style.display = sndNeeded ? 'block' : 'none';
+}
+$('#vJoin').onclick = async () => {
+  const n = $('#vName').value.trim();
+  if (!n) { $('#vErr').textContent = 'Isi nama panggilan dulu.'; return; }
+  viewerName = n; $('#vJoin').disabled = true; $('#vErr').textContent = 'Menyambung…';
+  try { await joinViewer(); $('#vErr').textContent = ''; } catch (e) { $('#vErr').textContent = 'Gagal masuk: ' + e.message; }
+  $('#vJoin').disabled = false;
+};
+$('#snd').onclick = async () => {
+  try { if (vRoom) await vRoom.startAudio(); } catch (e) {}
+  document.querySelectorAll('audio').forEach(a => { a.muted = false; a.play().catch(() => {}); });
+  sndNeeded = false; setOverlay();
+};
+
+/* ---- Age gate ---- */
+const showGate = () => $('#gate').classList.toggle('on', !ageOk);
+$('#ageYes').onclick = () => { ageOk = true; try { sessionStorage.setItem('age21','1'); } catch(e) {} showGate(); };
+$('#ageNo').onclick = () => {
+  $('#gate').innerHTML = '<div class="ic">🚫</div><h2>Kamu keluar dari live</h2><p>Live ini hanya untuk usia 21 tahun ke atas.</p><button class="big" onclick="location.reload()">Kembali</button>';
+};
+
+/* ---- Chat ---- */
+function addChat(n, t, host) {
+  chat.push({n, t, host}); if (chat.length > 60) chat.shift();
+  renderChat();
+}
+function renderChat() {
+  const h = m => `<div class="msg${m.host?' host':''}"><b>${esc(m.n)}</b>${esc(m.t)}</div>`;
+  $('#chatV').innerHTML = chat.slice(-8).map(h).join('');
+}
+function sendViewer() { const i = $('#vIn'), t = i.value.trim(); if (!t || !vRoom) return; addChat(viewerName, t, false); sendData(vRoom, 'chat', {t}); i.value = ''; }
+$('#vIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendViewer(); });
+$('#vSend').onclick = sendViewer;
+
+/* ---- Like & follow ---- */
+$('#like').onclick = () => {
+  for (let i = 0; i < 3; i++) setTimeout(() => flyHeart($('#stage')), i * 110);
+  sendData(vRoom, 'like', {});
+};
+$('#follow').onclick = e => { following = !following; e.target.textContent = following ? 'Mengikuti' : 'Follow'; e.target.classList.toggle('on', following); };
+
+/* ---- Kartu produk ---- */
+function renderCard() {
+  const p = cardProd(), c = $('#card');
+  if (!p) { c.innerHTML = '<div class="empty">Belum ada produk yang di-pin host</div>'; return; }
+  c.innerHTML = `<div class="im">${p.emoji}</div>
+    <div class="in"><div class="nm">${esc(p.name)}</div>
+      <div class="pr"><b>${fmt(p.promo)}</b><s>${fmt(p.orig)}</s></div>
+      <div class="mt"><span class="flash" id="flash">00:00</span><span>Sisa ${p.stock}</span></div></div>
+    <button class="buy" id="buyBtn" ${p.stock<1?'disabled':''}>${p.stock<1?'HABIS':'BELI<br>SEKARANG'}</button>`;
+  const b = $('#buyBtn'); if (b) b.onclick = openCheckout;
+  tickFlash();
+}
+function tickFlash() {
+  const f = $('#flash'); if (!f) return;
+  const r = Math.max(0, Math.ceil((((viewPin && viewPin.flashEnd) || 0) - Date.now()) / 1000));
+  f.textContent = String(Math.floor(r/60)).padStart(2,'0') + ':' + String(r%60).padStart(2,'0');
+}
+
+/* ---- Checkout ---- */
+let qty = 1;
+function openCheckout() {
+  const p = cardProd(); if (!p || p.stock < 1 || !vRoom) return;
+  sendData(vRoom, 'buy-click', {id: p.id});
+  qty = 1; $('#qn').textContent = 1; $('#coErr').textContent = '';
+  $('#coName').textContent = p.name; $('#coPrice').textContent = fmt(p.promo);
+  $('#coVar').innerHTML = (p.vars || ['Standar']).map(v => `<option>${esc(v)}</option>`).join('');
+  updTotal(); $('#sheet').classList.add('on');
+}
+function updTotal() { const p = cardProd(); $('#coTotal').textContent = fmt(p.promo * qty); }
+$('#qm').onclick = () => { if (qty > 1) { qty--; $('#qn').textContent = qty; updTotal(); } };
+$('#qp').onclick = () => { if (qty < cardProd().stock) { qty++; $('#qn').textContent = qty; updTotal(); } };
+$('#coX').onclick = () => $('#sheet').classList.remove('on');
+$('#coGo').onclick = () => {
+  const p = cardProd(), nama = $('#coNama').value.trim(), wa = $('#coWa').value.replace(/\D/g,'');
+  if (!nama) { $('#coErr').textContent = 'Isi nama kamu dulu.'; return; }
+  if (wa.length < 9) { $('#coErr').textContent = 'Nomor WhatsApp belum benar.'; return; }
+  const v = $('#coVar').value;
+  const msg = `Halo VOCCA Official, saya mau pesan dari live:\n\n• ${p.name} (${v}) x${qty}\n• Harga satuan: ${fmt(p.promo)}\n• Total: ${fmt(p.promo*qty)}\n\nNama: ${nama}\nWhatsApp: ${wa}`;
+  p.stock = Math.max(0, p.stock - qty); sendData(vRoom, 'order', {id: p.id, qty});
+  window.open('https://wa.me/' + SELLER_WA + '?text=' + encodeURIComponent(msg), '_blank');
+  $('#sheet').classList.remove('on'); renderCard(); showToast('Pesanan dikirim ke WhatsApp ✅');
+};
+
+/* ---- Toast sosial proof ---- */
+let tt;
+function showToast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 3500); }
+
+setInterval(tickFlash, 1000);
+function renderAll() { renderCard(); setOverlay(); }
+renderAll(); renderChat(); showGate();
+</script>
+</body>
+</html>
