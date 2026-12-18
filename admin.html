@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Admin Order VOCCA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#1c1c24;padding:12px;padding-top:max(12px,env(safe-area-inset-top));max-width:980px;margin:0 auto}
+button{font:inherit;border:0;cursor:pointer}input{font:inherit}
+h1{font-size:19px;margin-bottom:10px}
+.login{max-width:340px;margin:18vh auto 0;text-align:center}
+.login input{width:100%;border:1.5px solid #ddd;border-radius:14px;padding:15px;font-size:16px;margin:12px 0}
+.btn{background:#1c1c24;color:#fff;font-weight:800;padding:15px;border-radius:14px;width:100%;font-size:16px}
+.err{color:#d4122b;font-size:13px;min-height:18px;margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.c{border:1.5px solid #eee;border-radius:14px;padding:10px;text-align:center}.c b{display:block;font-size:26px}.c span{font-size:11.5px;color:#777}
+.c.w b{color:#e08a00}.c.p b{color:#1a9d4a}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none;padding:12px 14px;border-radius:99px;background:#f3f3f5;font-weight:700;font-size:14px}.tabs button.on{background:#1c1c24;color:#fff}
+.tip{background:#fff8e1;border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
+.row{border:1.5px solid #eee;border-radius:14px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.row .oid{font-weight:800;font-size:13.5px}.row .sub{font-size:12.5px;color:#777}
+.row .tot{font-weight:800;text-align:right}
+.st{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:#eee}
+.st.WAITING_CONFIRMATION{background:#fff0c7;color:#8a5a00}.st.PAID{background:#d7f5e1;color:#117a37}.st.REJECTED,.st.EXPIRED{background:#fde0e3;color:#a30f23}.st.PENDING_PAYMENT{background:#e6eefc;color:#1f4fa8}
+.late{background:#d4122b;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;margin-left:4px}
+.act{grid-column:1/-1;display:flex;gap:8px}
+.act button{flex:1;padding:15px;border-radius:12px;font-weight:800;font-size:16px;color:#fff}
+.ok{background:#1fb855;flex:2!important}.no{background:#e53348}.bk{background:#f3f3f5!important;color:#1c1c24!important;flex:1}
+.more{margin:10px 0 30px;background:#f3f3f5;color:#1c1c24}
+.empty{text-align:center;color:#999;padding:40px 0}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;border-radius:10px;background:#fff}
+@media(min-width:760px){.row{grid-template-columns:1.3fr 1.4fr 1.4fr auto auto;}.row .tot{text-align:left}.act{grid-column:auto;min-width:230px}}
+</style>
+</head>
+<body>
+<div id="loginV" class="login">
+  <h1>Admin Order VOCCA</h1>
+  <input id="key" type="password" placeholder="Kunci admin" autocomplete="current-password">
+  <button class="btn" id="go">Masuk</button><div class="err" id="lerr"></div>
+</div>
+
+<div id="app" style="display:none">
+  <h1>Order VOCCA <small id="upd" style="font-weight:400;font-size:12px;color:#999"></small> <button id="out" style="float:right;background:none;color:#d4122b;font-weight:700;font-size:13px">Keluar</button></h1>
+  <div class="cards">
+    <div class="c w"><b id="sW">0</b><span>Menunggu Konfirmasi</span></div>
+    <div class="c p"><b id="sP">0</b><span>Dibayar Hari Ini</span></div>
+    <div class="c"><b id="sT">0</b><span>Total Order Hari Ini</span></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-s="WAITING_CONFIRMATION" class="on">Menunggu Konfirmasi</button>
+    <button data-s="">Semua</button><button data-s="PAID">Sudah Dibayar</button>
+    <button data-s="REJECTED">Ditolak</button><button data-s="EXPIRED">Kadaluarsa</button>
+  </div>
+  <div class="tip">Cek mutasi di mobile banking. Cocokkan nominal + Order ID dengan bukti. Jika cocok klik Konfirmasi.</div>
+  <div id="list"></div>
+  <button class="btn more" id="more" style="display:none">Muat Lebih Banyak</button>
+</div>
+<div id="zoom"><img id="zimg" alt="Bukti"></div>
+
+<script>
+// Kunci admin hanya disimpan di sessionStorage (hilang saat tab ditutup), TIDAK di localStorage.
+let KEY = ''; try { KEY = sessionStorage.getItem('ak') || ''; } catch (e) {}
+let status = 'WAITING_CONFIRMATION', page = 1, items = [], total = 0, timer = null, loading = false;
+const $ = s => document.querySelector(s), fmt = n => 'Rp' + Number(n).toLocaleString('id-ID');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL = {PENDING_PAYMENT:'Belum bayar', WAITING_CONFIRMATION:'Menunggu', PAID:'Dibayar', REJECTED:'Ditolak', EXPIRED:'Kadaluarsa'};
+const H = () => ({'x-admin-key': KEY, 'Content-Type': 'application/json'});
+
+async function call(url, opt = {}) {
+  const r = await fetch(url, { ...opt, headers: H() }); let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401) { logout('Kunci admin salah / kedaluwarsa'); throw new Error(j.error); }
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+const fetchPage = p => call(`/api/admin-orders?status=${encodeURIComponent(status)}&page=${p}&limit=20`);
+function setSummary(s) { $('#sW').textContent = s.waiting; $('#sP').textContent = s.paid_today; $('#sT').textContent = s.orders_today; }
+
+function logout(msg) { KEY = ''; try { sessionStorage.removeItem('ak'); } catch (e) {} clearInterval(timer); $('#app').style.display = 'none'; $('#loginV').style.display = 'block'; $('#lerr').textContent = msg || ''; }
+async function login() {
+  KEY = $('#key').value.trim(); if (!KEY) return; $('#lerr').textContent = 'Memeriksa…';
+  try { await fetchPage(1); try { sessionStorage.setItem('ak', KEY); } catch (e) {} start(); } catch (e) { if ($('#lerr').textContent === 'Memeriksa…') $('#lerr').textContent = e.message; }
+}
+$('#go').onclick = login; $('#key').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('#out').onclick = () => logout('');
+function start() { $('#loginV').style.display = 'none'; $('#app').style.display = 'block'; load(true); clearInterval(timer); timer = setInterval(refresh, 30000); }
+
+async function load(reset) {
+  if (loading) return; loading = true;
+  try {
+    if (reset) { page = 1; items = []; $('#list').innerHTML = '<div class="empty">Memuat…</div>'; }
+    const j = await fetchPage(page); items = items.concat(j.orders); total = j.total; setSummary(j.summary); render();
+  } catch (e) { $('#list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  loading = false;
+}
+async function refresh() { // muat ulang halaman yang sudah terbuka, tanpa reload penuh
+  if (loading) return; loading = true;
+  try {
+    let all = [], sum = null;
+    for (let p = 1; p <= page; p++) { const j = await fetchPage(p); all = all.concat(j.orders); total = j.total; sum = j.summary; }
+    items = all; setSummary(sum); render();
+  } catch (e) {}
+  loading = false;
+}
+function render() {
+  $('#upd').textContent = 'update ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+  $('#list').innerHTML = items.length ? items.map(row).join('') : '<div class="empty">Tidak ada order</div>';
+  $('#more').style.display = items.length < total ? 'block' : 'none';
+}
+function row(o) {
+  const jam = new Date(o.created_at).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+  const late = o.status === 'WAITING_CONFIRMATION' && o.bukti_uploaded_at && Date.now() - new Date(o.bukti_uploaded_at) > 2 * 3600e3;
+  const wait = o.status === 'WAITING_CONFIRMATION';
+  return `<div class="row" id="r-${esc(o.order_id)}">
+    <div><div class="oid">${esc(o.order_id)}</div><div class="sub">${jam} WIB</div></div>
+    <div><b>${esc(o.customer_name)}</b><div class="sub">${esc(o.customer_phone)}</div><div class="sub">${esc(o.customer_address)}</div></div>
+    <div>${esc(o.product_name)} (${esc(o.variant)}) ×${o.qty}<div class="sub">ongkir ${fmt(o.ongkir)}</div></div>
+    <div class="tot">${fmt(o.total)}<br><span class="st ${o.status}">${LABEL[o.status]}</span>${late ? '<span class="late">Sudah lama menunggu</span>' : ''}</div>
+    <div class="act">
+      ${o.bukti_url ? `<button class="bk" onclick="bukti('${esc(o.order_id)}')">Bukti</button>` : ''}
+      ${wait ? `<button class="ok" onclick="act('confirm','${esc(o.order_id)}',this)">Konfirmasi Sudah Bayar</button><button class="no" onclick="act('reject','${esc(o.order_id)}',this)">Tolak</button>` : ''}
+    </div></div>`;
+}
+$('#more').onclick = () => { page++; load(false); };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); status = b.dataset.s; load(true); };
+
+async function act(kind, id, btn) {
+  if (kind === 'reject' && !confirm('Tolak order ' + id + '? Stok akan dikembalikan.')) return;
+  btn.parentNode.querySelectorAll('button').forEach(b => b.disabled = true); // cegah double klik
+  try {
+    await call('/api/' + kind + '-order', { method: 'POST', body: JSON.stringify({ order_id: id, admin_key: KEY }) });
+    const newSt = kind === 'confirm' ? 'PAID' : 'REJECTED', o = items.find(x => x.order_id === id);
+    if (o) { o.status = newSt; if (kind === 'confirm') o.paid_at = new Date().toISOString(); }
+    if (status) { items = items.filter(x => x.order_id !== id); total = Math.max(0, total - 1); } // hilang dari filter tanpa reload
+    render(); const j = await call('/api/admin-orders?status=PAID&page=1&limit=1'); setSummary(j.summary);
+  } catch (e) { alert(e.message); refresh(); }
+}
+async function bukti(id) {
+  try { const j = await call('/api/get-bukti?order_id=' + encodeURIComponent(id)); $('#zimg').src = j.url; $('#zoom').classList.add('on'); } catch (e) { alert(e.message); }
+}
+$('#zoom').onclick = () => { $('#zoom').classList.remove('on'); $('#zimg').src = ''; };
+if (KEY) start();
+</script>
+</body>
+</html>
