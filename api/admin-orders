@@ -1,0 +1,34 @@
+// api/admin-orders.js — daftar order + angka ringkasan untuk admin. GET ?status=&page=&limit=20
+const S = require('../lib/supabase');
+const STATUS = ['PENDING_PAYMENT', 'WAITING_CONFIRMATION', 'PAID', 'REJECTED', 'EXPIRED'];
+const COLS = 'order_id,created_at,customer_name,customer_phone,customer_address,product_name,variant,qty,price,ongkir,total,status,bukti_url,bukti_uploaded_at,paid_at';
+
+async function count(filter) {
+  const r = await S.sb(`/rest/v1/orders?select=order_id&${filter}`, { headers: { Prefer: 'count=exact', Range: '0-0' } });
+  const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+  return m ? Number(m[1]) : 0;
+}
+
+module.exports = async (req, res) => {
+  if (!S.start(req, res, 'GET')) return;
+  if (!S.checkAdmin(req, res)) return;
+  try {
+    const q = req.query || {};
+    const status = String(q.status || '');
+    const page = Math.max(1, parseInt(q.page, 10) || 1);
+    const limit = Math.min(20, Math.max(1, parseInt(q.limit, 10) || 20));
+    if (status && !STATUS.includes(status)) return res.status(400).json({ error: 'Status tidak valid' });
+
+    await S.expireStaleOrders();
+    const today = S.enc(S.startOfTodayWIB());
+    const [list, waiting, paidToday, totalToday] = await Promise.all([
+      S.sb(`/rest/v1/orders?select=${COLS}${status ? '&status=eq.' + status : ''}&order=created_at.desc&limit=${limit}&offset=${(page - 1) * limit}`, { headers: { Prefer: 'count=exact' } }),
+      count('status=eq.WAITING_CONFIRMATION'),
+      count(`status=eq.PAID&paid_at=gte.${today}`),
+      count(`created_at=gte.${today}`)
+    ]);
+    if (!list.ok) throw new Error('Query gagal: ' + JSON.stringify(list.data));
+    const m = /\/(\d+)$/.exec(list.headers.get('content-range') || '');
+    res.status(200).json({ orders: list.data, total: m ? Number(m[1]) : list.data.length, page, limit, summary: { waiting, paid_today: paidToday, orders_today: totalToday } });
+  } catch (e) { S.fail(res, e); }
+};
